@@ -2,15 +2,16 @@
   "model_name": "BOTCORE-1B",
   "training_from_scratch": true,
   "vocab_size": 32000,
-  "hidden_size": 2048,
+  "hidden_size": 1792,
   "num_hidden_layers": 24,
-  "num_attention_heads": 16,
-  "num_key_value_heads": 16,
-  "intermediate_size": 5632,
+  "num_attention_heads": 14,
+  "num_key_value_heads": 14,
+  "intermediate_size": 4864,
   "max_position_embeddings": 2048,
   "hidden_act": "silu",
   "norm": "rmsnorm",
   "tie_word_embeddings": false,
   "initializer_range": 0.02,
-  "dtype": "bfloat16"
+  "dtype": "bfloat16",
+  "parameter_count_target": "approximately 1 billion; verify with instantiated model before training"
 }
