@@ -15,10 +15,12 @@ def main():
     if not os.path.exists(a.dataset): raise FileNotFoundError(a.dataset)
     tok = AutoTokenizer.from_pretrained(a.tokenizer, use_fast=True)
     if tok.pad_token is None: tok.pad_token = tok.eos_token
-    cfg = AutoConfig.for_model("llama", vocab_size=len(tok), hidden_size=2048,
-        intermediate_size=5632, num_hidden_layers=24, num_attention_heads=16,
-        num_key_value_heads=16, max_position_embeddings=2048, tie_word_embeddings=False)
+    cfg = AutoConfig.for_model("llama", vocab_size=len(tok), hidden_size=1792,
+        intermediate_size=4864, num_hidden_layers=24, num_attention_heads=14,
+        num_key_value_heads=14, max_position_embeddings=2048, tie_word_embeddings=False)
     model = AutoModelForCausalLM.from_config(cfg)  # random initialization; no imported pretrained weights
+    params = sum(x.numel() for x in model.parameters())
+    print(f"Initialized BOTCORE from random weights: {params:,} parameters")
     raw = load_dataset("json", data_files=a.dataset, split="train")
     def encode(batch): return tok(batch["text"], truncation=True, max_length=2048)
     data = raw.map(encode, batched=True, remove_columns=raw.column_names)
