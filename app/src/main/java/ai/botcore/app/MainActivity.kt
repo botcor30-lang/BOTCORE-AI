@@ -183,7 +183,21 @@ fun BotcoreApp() {
             }
         }
         if (showSubscription) AlertDialog(onDismissRequest = { showSubscription = false }, containerColor = Panel, title = { Text("BOTCORE+") }, text = { Text("Экран подписки подготовлен. Реальная оплата пока не подключена. Для неё нужны Google Play Billing и проверка покупок.") }, confirmButton = { TextButton(onClick = { showSubscription = false }) { Text("Понятно") } })
-        if (showCatalog) ModelCatalogDialog(onDismiss = { showCatalog = false }, onImport = { showCatalog = false; modelPicker.launch(arrayOf("application/octet-stream", "*/*")) })
+        if (showCatalog) ModelCatalogDialog(
+            onDismiss = { showCatalog = false },
+            onModelDownloaded = { file ->
+                busy = true
+                status = "Модель скачана. Загружаю в локальный движок…"
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) { runCatching { engine.load(file.absolutePath) }.getOrDefault(false) }
+                    modelReady = ok
+                    busy = false
+                    selectedModel = file.name
+                    status = if (ok) "Модель готова. Запросы обрабатываются на устройстве." else "Файл скачан, но движок не смог его открыть. Проверьте формат и свободную RAM."
+                    if (ok) showCatalog = false
+                }
+            }
+        )
         if (showImageInfo) AlertDialog(onDismissRequest = { showImageInfo = false }, containerColor = Panel, title = { Text("BOTCORE Vision") }, text = { Text("Локальная генерация изображений будет отдельной моделью. Сейчас текстовый движок поддерживает только языковые GGUF-модели.") }, confirmButton = { TextButton(onClick = { showImageInfo = false }) { Text("Закрыть") } })
     }
 }
