@@ -20,8 +20,8 @@ FetchContent_Declare(llama_cpp
 FetchContent_MakeAvailable(llama_cpp)
 
 # MNN Diffusion: local Stable Diffusion 1.5 image generation.
-set(MNN_BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-set(MNN_SEP_BUILD OFF CACHE BOOL "" FORCE)
+set(MNN_BUILD_SHARED_LIBS ON CACHE BOOL "" FORCE)
+set(MNN_SEP_BUILD ON CACHE BOOL "" FORCE)
 set(MNN_BUILD_TEST OFF CACHE BOOL "" FORCE)
 set(MNN_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
 set(MNN_BUILD_DEMO OFF CACHE BOOL "" FORCE)
@@ -49,4 +49,4 @@ target_include_directories(botcore_native PRIVATE
 )
 find_library(log-lib log)
 find_library(android-lib android)
-target_link_libraries(botcore_native PRIVATE llama MNN ${log-lib} ${android-lib})
+target_link_libraries(botcore_native PRIVATE llama MNN diffusion ${log-lib} ${android-lib})
