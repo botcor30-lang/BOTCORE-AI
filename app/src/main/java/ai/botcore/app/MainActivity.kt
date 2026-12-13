@@ -1,12 +1,16 @@
 package ai.botcore.app
 
 import android.net.Uri
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,6 +31,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -63,6 +68,13 @@ fun BotcoreApp() {
     var showMenu by remember { mutableStateOf(false) }
     var showSubscription by remember { mutableStateOf(false) }
     var showImageInfo by remember { mutableStateOf(false) }
+    var imagePrompt by remember { mutableStateOf("") }
+    var imageBusy by remember { mutableStateOf(false) }
+    var imageProgress by remember { mutableIntStateOf(0) }
+    var imageStatus by remember { mutableStateOf("Скачай модель один раз, затем создавай изображения офлайн.") }
+    var generatedImagePath by remember { mutableStateOf<String?>(null) }
+    val imageModelDir = remember { File(context.filesDir, "models/sd15-mnn") }
+    val imageEngine = remember { LocalImageEngine() }
     var showCatalog by remember { mutableStateOf(false) }
     var modelReady by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -198,6 +210,95 @@ fun BotcoreApp() {
                 }
             }
         )
-        if (showImageInfo) AlertDialog(onDismissRequest = { showImageInfo = false }, containerColor = Panel, title = { Text("BOTCORE Vision") }, text = { Text("Локальная генерация изображений будет отдельной моделью. Сейчас текстовый движок поддерживает только языковые GGUF-модели.") }, confirmButton = { TextButton(onClick = { showImageInfo = false }) { Text("Закрыть") } })
+        if (showImageInfo) AlertDialog(
+            onDismissRequest = { if (!imageBusy) showImageInfo = false },
+            containerColor = Panel,
+            title = { Text("BOTCORE Image · локально") },
+            text = {
+                Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                    Text("Stable Diffusion 1.5 · MNN · 512×512 · CPU. Без API, подписок и оплаты за генерации. После скачивания работает без интернета.", color = Muted, fontSize = 12.sp)
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = imagePrompt,
+                        onValueChange = { imagePrompt = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Опиши изображение") },
+                        minLines = 3,
+                        maxLines = 5
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    val imageModelReady = File(imageModelDir, "tokenizer.mtok").exists() &&
+                        File(imageModelDir, "text_encoder.mnn.weight").exists() &&
+                        File(imageModelDir, "unet.mnn.weight").exists() &&
+                        File(imageModelDir, "vae_decoder.mnn.weight").exists()
+                    if (!imageModelReady) {
+                        Button(
+                            enabled = !imageBusy,
+                            onClick = {
+                                imageBusy = true
+                                imageProgress = 0
+                                imageStatus = "Подготовка загрузки модели примерно 1.2 ГБ…"
+                                scope.launch {
+                                    try {
+                                        downloadSd15ImageModel(imageModelDir) { percent, fileName ->
+                                            imageProgress = percent
+                                            imageStatus = "Скачивание $fileName · $percent%"
+                                        }
+                                        imageStatus = "Модель установлена. Теперь можно создавать изображения офлайн."
+                                    } catch (t: Throwable) {
+                                        imageStatus = "Ошибка загрузки: ${t.message}"
+                                    } finally {
+                                        imageBusy = false
+                                    }
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Panel2)
+                        ) { Text(if (imageBusy) "Скачивание…" else "Скачать модель · ≈1.2 ГБ") }
+                    } else {
+                        Text("Модель Stable Diffusion 1.5 установлена", color = Accent, fontSize = 12.sp)
+                        Button(
+                            enabled = !imageBusy && imagePrompt.isNotBlank(),
+                            onClick = {
+                                imageBusy = true
+                                imageStatus = "Генерация на телефоне. CPU может работать медленно…"
+                                scope.launch {
+                                    val output = File(context.filesDir, "generated/BOTCORE-${System.currentTimeMillis()}.png")
+                                    val error = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            imageEngine.generate(imageModelDir, imagePrompt.trim(), output, 10, -1)
+                                        }.getOrElse { it.message ?: "Ошибка запуска генератора" }
+                                    }
+                                    imageBusy = false
+                                    if (error.isEmpty() && output.exists()) {
+                                        generatedImagePath = output.absolutePath
+                                        imageStatus = "Готово. Изображение создано полностью локально."
+                                    } else {
+                                        imageStatus = error.ifBlank { "Не удалось создать изображение." }
+                                    }
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Accent),
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (imageBusy) "Создаю…" else "Создать изображение", color = Bg) }
+                    }
+                    if (imageBusy && imageProgress > 0) {
+                        Spacer(Modifier.height(8.dp))
+                        LinearProgressIndicator(progress = { imageProgress / 100f }, modifier = Modifier.fillMaxWidth())
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(imageStatus, color = Muted, fontSize = 11.sp)
+                    if (generatedImagePath != null) {
+                        val bitmap = remember(generatedImagePath) { BitmapFactory.decodeFile(generatedImagePath) }
+                        if (bitmap != null) {
+                            Spacer(Modifier.height(12.dp))
+                            Image(bitmap.asImageBitmap(), contentDescription = "Созданное изображение", modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text("Важно: модель занимает около 1.2 ГБ. На телефоне с 6 ГБ RAM генерация может быть медленной или завершиться нехваткой памяти.", color = Muted, fontSize = 10.sp)
+                }
+            },
+            confirmButton = { TextButton(onClick = { if (!imageBusy) showImageInfo = false }, enabled = !imageBusy) { Text("Закрыть") } }
+        )
     }
 }
