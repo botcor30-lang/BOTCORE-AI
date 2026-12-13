@@ -1,5 +1,5 @@
 name: Android debug APK
-# Build local GGUF chat and MNN offline image diffusion
+# Build BOTCORE chat UI, local GGUF and MNN offline image diffusion
 concurrency:
   group: botcore-ai-android-build
   cancel-in-progress: true
