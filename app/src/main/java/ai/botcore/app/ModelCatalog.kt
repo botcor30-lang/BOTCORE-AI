@@ -154,11 +154,7 @@ fun ModelCatalogDialog(onDismiss: () -> Unit, onModelDownloaded: (File) -> Unit)
                     Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(
-                    "Генерация изображений пока не включена: для неё нужен отдельный diffusion-движок и отдельные веса. Эти три загрузки являются текстовыми моделями.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text("Это каталог текстовых моделей. Модель для генерации изображений устанавливается отдельно в разделе «Изображения».", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss, enabled = downloading == null) { Text("Закрыть") } }
