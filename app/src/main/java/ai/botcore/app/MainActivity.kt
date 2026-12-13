@@ -116,85 +116,146 @@ fun BotcoreApp() {
     DisposableEffect(Unit) { onDispose { engine.release() } }
 
     MaterialTheme(colorScheme = darkColorScheme(background = Bg, surface = Panel, primary = Accent, onBackground = MainText, onSurface = MainText)) {
-        Column(Modifier.fillMaxSize().background(Bg)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { showMenu = !showMenu }) { Icon(Icons.Default.Menu, "Меню", tint = MainText) }
-                    Box {
-                        Row(Modifier.clickable { showModels = true }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("BOTCORE AI", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                            Icon(Icons.Default.KeyboardArrowDown, null, tint = Muted)
-                        }
-                        DropdownMenu(expanded = showModels, onDismissRequest = { showModels = false }) {
-                            listOf("BOTCORE Local · GGUF", "BOTCORE 1B · In training", "BOTCORE Vision · Planned").forEach {
-                                DropdownMenuItem(text = { Text(it) }, onClick = { selectedModel = it; showModels = false })
+        Box(Modifier.fillMaxSize().background(Bg)) {
+            Column(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { showMenu = !showMenu }) { Icon(Icons.Default.Menu, "Меню", tint = MainText) }
+                        Box {
+                            Row(Modifier.clickable { showModels = true }.padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("BOTCORE", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MainText)
+                                Spacer(Modifier.width(5.dp))
+                                Icon(Icons.Default.KeyboardArrowDown, null, tint = Muted)
                             }
-                        }
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { showSubscription = true }) { Icon(Icons.Default.WorkspacePremium, "Подписка", tint = Accent) }
-                    IconButton(onClick = { messages.clear() }) { Icon(Icons.Default.Add, "Новый чат", tint = MainText) }
-                }
-            }
-            if (showMenu) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).background(Panel, RoundedCornerShape(16.dp)).padding(14.dp)) {
-                    Text("Библиотека локальных моделей", Modifier.clickable { showCatalog = true; showMenu = false }.padding(vertical = 10.dp), color = MainText, fontWeight = FontWeight.SemiBold)
-                    Text("Генерация изображений", Modifier.clickable { showImageInfo = true; showMenu = false }.padding(vertical = 10.dp), color = MainText, fontWeight = FontWeight.SemiBold)
-                    Text("Импортировать GGUF-модель", Modifier.clickable { modelPicker.launch(arrayOf("application/octet-stream", "*/*")); showMenu = false }.padding(vertical = 12.dp), color = MainText)
-                    Text("BOTCORE+", Modifier.clickable { showSubscription = true; showMenu = false }.padding(vertical = 10.dp), color = Muted)
-                }
-            }
-            if (messages.isEmpty()) {
-                Spacer(Modifier.weight(1f))
-                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(58.dp).background(Panel2, CircleShape), contentAlignment = Alignment.Center) { Icon(Icons.Default.AutoAwesome, null, tint = Accent, modifier = Modifier.size(28.dp)) }
-                    Spacer(Modifier.height(18.dp))
-                    Text("Чем могу помочь?", fontSize = 27.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Локальный ИИ. Ваши модели остаются на устройстве.", color = Muted, fontSize = 12.sp)
-                    Spacer(Modifier.height(18.dp))
-                    Text(status, color = if (modelReady) Accent else Muted, fontSize = 12.sp)
-                    Spacer(Modifier.height(12.dp))
-                    Button(onClick = { modelPicker.launch(arrayOf("application/octet-stream", "*/*")) }, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = Panel2)) { Text(if (busy) "Загрузка…" else "Загрузить GGUF-модель") }
-                }
-                Spacer(Modifier.weight(1f))
-            } else {
-                LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp), contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    items(messages) { msg ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = if (msg.fromUser) Arrangement.End else Arrangement.Start) {
-                            Column(Modifier.widthIn(max = 310.dp).background(if (msg.fromUser) Panel else Color.Transparent, RoundedCornerShape(18.dp)).padding(if (msg.fromUser) 14.dp else 2.dp)) {
-                                Text(if (msg.fromUser) "Вы" else "BOTCORE", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.height(6.dp))
-                                Text(msg.text, color = MainText, fontSize = 15.sp)
-                            }
-                        }
-                    }
-                }
-            }
-            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(24.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { showImageInfo = true }) { Icon(Icons.Default.Image, "Изображения", tint = Muted) }
-                    BasicTextField(value = prompt, onValueChange = { prompt = it }, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), textStyle = androidx.compose.ui.text.TextStyle(color = MainText, fontSize = 15.sp), decorationBox = { inner -> if (prompt.isEmpty()) Text("Спросите что угодно", color = Muted, fontSize = 14.sp); inner() })
-                    IconButton(onClick = {
-                        val q = prompt.trim()
-                        if (q.isNotEmpty() && modelReady && !busy) {
-                            messages.add(ChatMessage(q, true)); prompt = ""; busy = true
-                            scope.launch {
-                                val answer = withContext(Dispatchers.IO) {
-                                    runCatching { engine.generate("User: $q\nAssistant:", 256) }.getOrElse { "Ошибка локального запуска: ${it.message}" }
+                            DropdownMenu(expanded = showModels, onDismissRequest = { showModels = false }) {
+                                listOf("BOTCORE Local · GGUF", "BOTCORE 1B · In training", "BOTCORE Vision · Planned").forEach {
+                                    DropdownMenuItem(text = { Column {
+                                        Text(it, color = MainText, fontWeight = FontWeight.Medium)
+                                        Text(if (it == selectedModel) "Выбрана" else "Локальная модель", color = Muted, fontSize = 11.sp)
+                                    } }, onClick = { selectedModel = it; showModels = false })
                                 }
-                                messages.add(ChatMessage(answer, false)); busy = false
                             }
-                        } else if (!modelReady) status = "Сначала загрузите GGUF-модель. Сейчас ответить нечем."
-                    }, enabled = !busy, modifier = Modifier.background(if (modelReady) Accent else Panel2, CircleShape).size(40.dp)) {
-                        Icon(Icons.Default.ArrowUpward, "Отправить", tint = if (modelReady) Bg else Muted)
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { showSubscription = true }) { Icon(Icons.Default.WorkspacePremium, "BOTCORE+", tint = MainText) }
+                        IconButton(onClick = { messages.clear(); prompt = ""; status = if (modelReady) "Локальная модель готова" else "Загрузите локальную модель" }) {
+                            Icon(Icons.Default.Add, "Новый чат", tint = MainText)
+                        }
                     }
                 }
-                Spacer(Modifier.height(7.dp))
-                Text(if (modelReady) "Полностью локальный запуск · $selectedModel" else "Нет загруженных весов · локальный режим ожидает модель", color = Muted, fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+
+                if (messages.isEmpty()) {
+                    Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Box(Modifier.size(54.dp).background(Panel2, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.AutoAwesome, null, tint = MainText, modifier = Modifier.size(27.dp))
+                        }
+                        Spacer(Modifier.height(22.dp))
+                        Text("Чем я могу помочь?", fontSize = 27.sp, fontWeight = FontWeight.SemiBold, color = MainText)
+                        Spacer(Modifier.height(26.dp))
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                SuggestionCard("Объясни сложную тему", "Коротко и понятным языком", Modifier.weight(1f)) { prompt = "Объясни сложную тему простыми словами: " }
+                                SuggestionCard("Напиши текст", "Письмо, пост или идея", Modifier.weight(1f)) { prompt = "Помоги написать текст: " }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                SuggestionCard("Помоги разобраться", "Разложи задачу по шагам", Modifier.weight(1f)) { prompt = "Помоги разобраться с задачей: " }
+                                SuggestionCard("Придумай идею", "Найди необычный подход", Modifier.weight(1f)) { prompt = "Придумай несколько необычных идей для: " }
+                            }
+                        }
+                        Spacer(Modifier.height(18.dp))
+                        Text(status, color = Muted, fontSize = 11.sp)
+                        if (!modelReady) TextButton(onClick = { showCatalog = true }) { Text("Выбрать локальную модель", color = Accent) }
+                    }
+                } else {
+                    LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                        items(messages) { msg ->
+                            if (msg.fromUser) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                    Box(Modifier.widthIn(max = 310.dp).background(Panel2, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 12.dp)) {
+                                        Text(msg.text, color = MainText, fontSize = 15.sp, lineHeight = 22.sp)
+                                    }
+                                }
+                            } else {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                                    Box(Modifier.size(30.dp).background(Color(0xFF10A37F), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                                        Text("B", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                    }
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text("BOTCORE", color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        Spacer(Modifier.height(5.dp))
+                                        Text(msg.text, color = MainText, fontSize = 15.sp, lineHeight = 23.sp)
+                                    }
+                                }
+                            }
+                        }
+                        if (busy) {
+                            item {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(Modifier.size(16.dp), color = Muted, strokeWidth = 2.dp)
+                                    Spacer(Modifier.width(10.dp))
+                                    Text("Думаю…", color = Muted, fontSize = 13.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(28.dp)).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 7.dp)) {
+                        BasicTextField(value = prompt, onValueChange = { prompt = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), textStyle = androidx.compose.ui.text.TextStyle(color = MainText, fontSize = 15.sp, lineHeight = 22.sp), minLines = 1, maxLines = 6, decorationBox = { inner ->
+                            if (prompt.isEmpty()) Text("Спросите что угодно", color = Muted, fontSize = 15.sp)
+                            inner()
+                        })
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { showMenu = true }) { Icon(Icons.Default.Add, "Инструменты", tint = Muted) }
+                            IconButton(onClick = { showImageInfo = true }) { Icon(Icons.Default.Image, "Создать изображение", tint = Muted) }
+                            Spacer(Modifier.weight(1f))
+                            Box(Modifier.size(38.dp).background(if (prompt.isNotBlank() && modelReady && !busy) Accent else Panel2, CircleShape).clickable(enabled = prompt.isNotBlank() && modelReady && !busy) {
+                                val q = prompt.trim()
+                                messages.add(ChatMessage(q, true)); prompt = ""; busy = true
+                                scope.launch {
+                                    val answer = withContext(Dispatchers.IO) {
+                                        runCatching { engine.generate("User: $q\nAssistant:", 256) }.getOrElse { "Ошибка локального запуска: ${it.message}" }
+                                    }
+                                    messages.add(ChatMessage(answer, false)); busy = false
+                                }
+                            }, contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.ArrowUpward, "Отправить", tint = if (prompt.isNotBlank() && modelReady && !busy) Bg else Muted)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(7.dp))
+                    Text(if (modelReady) "BOTCORE может ошибаться. Проверяйте важную информацию." else "Для ответов установите локальную языковую модель.", color = Muted, fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                }
+            }
+
+            if (showMenu) {
+                Row(Modifier.fillMaxSize().background(Color(0x99000000))) {
+                    Column(Modifier.fillMaxHeight().width(300.dp).background(Color(0xFF171717)).padding(14.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("BOTCORE", color = MainText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            TextButton(onClick = { showMenu = false }) { Text("Закрыть", color = Muted) }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        DrawerAction("＋   Новый чат") { messages.clear(); prompt = ""; showMenu = false }
+                        DrawerAction("⌕   Библиотека моделей") { showCatalog = true; showMenu = false }
+                        DrawerAction("▧   Создать изображение") { showImageInfo = true; showMenu = false }
+                        DrawerAction("⇧   Импортировать GGUF") { modelPicker.launch(arrayOf("application/octet-stream", "*/*")); showMenu = false }
+                        DrawerAction("✦   BOTCORE+") { showSubscription = true; showMenu = false }
+                        Spacer(Modifier.height(22.dp))
+                        Text("Текущая модель", color = Muted, fontSize = 12.sp)
+                        Spacer(Modifier.height(7.dp))
+                        Text(selectedModel, color = MainText, fontSize = 13.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text("Локальные данные остаются на устройстве", color = Muted, fontSize = 11.sp)
+                    }
+                    Spacer(Modifier.fillMaxSize().clickable { showMenu = false })
+                }
             }
         }
+    }
         if (showSubscription) AlertDialog(onDismissRequest = { showSubscription = false }, containerColor = Panel, title = { Text("BOTCORE+") }, text = { Text("Экран подписки подготовлен. Реальная оплата пока не подключена. Для неё нужны Google Play Billing и проверка покупок.") }, confirmButton = { TextButton(onClick = { showSubscription = false }) { Text("Понятно") } })
         if (showCatalog) ModelCatalogDialog(
             onDismiss = { showCatalog = false },
@@ -300,4 +361,18 @@ fun BotcoreApp() {
             confirmButton = { TextButton(onClick = { if (!imageBusy) showImageInfo = false }, enabled = !imageBusy) { Text("Закрыть") } }
         )
     }
+}
+
+@Composable
+private fun SuggestionCard(title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier.background(Color(0xFF2F2F2F), RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(14.dp)) {
+        Text(title, color = Color(0xFFECECEC), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(5.dp))
+        Text(subtitle, color = Color(0xFF9B9B9B), fontSize = 11.sp, lineHeight = 15.sp)
+    }
+}
+
+@Composable
+private fun DrawerAction(title: String, onClick: () -> Unit) {
+    Text(title, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 13.dp), color = Color(0xFFECECEC), fontSize = 14.sp)
 }
