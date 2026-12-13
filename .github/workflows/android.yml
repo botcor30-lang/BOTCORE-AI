@@ -1,4 +1,5 @@
 name: Android debug APK
+# Rebuild after integrating in-app GGUF downloads
 on:
   workflow_dispatch:
   push:
