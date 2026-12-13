@@ -41,12 +41,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-private val Bg = Color(0xFF090B0E)
-private val Panel = Color(0xFF14181E)
-private val Panel2 = Color(0xFF1B222B)
-private val Accent = Color(0xFF9BC9E8)
-private val MainText = Color(0xFFE9EEF3)
-private val Muted = Color(0xFF8D9AA7)
+private val Bg = Color(0xFF212121)
+private val Panel = Color(0xFF2F2F2F)
+private val Panel2 = Color(0xFF3A3A3A)
+private val Accent = Color(0xFFECECEC)
+private val MainText = Color(0xFFECECEC)
+private val Muted = Color(0xFF9B9B9B)
 
 data class ChatMessage(val text: String, val fromUser: Boolean)
 
@@ -138,10 +138,10 @@ fun BotcoreApp() {
             }
             if (showMenu) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).background(Panel, RoundedCornerShape(16.dp)).padding(14.dp)) {
-                    Text("Библиотека локальных моделей", Modifier.clickable { showCatalog = true; showMenu = false }.padding(vertical = 10.dp), color = Accent, fontWeight = FontWeight.SemiBold)
-                    Text("История чатов", fontWeight = FontWeight.SemiBold)
-                    Text("Загрузить свою локальную модель (.gguf)", Modifier.clickable { modelPicker.launch(arrayOf("application/octet-stream", "*/*")); showMenu = false }.padding(vertical = 12.dp), color = Accent)
-                    Text("Подписка BOTCORE+", Modifier.clickable { showSubscription = true; showMenu = false }.padding(vertical = 10.dp), color = Muted)
+                    Text("Библиотека локальных моделей", Modifier.clickable { showCatalog = true; showMenu = false }.padding(vertical = 10.dp), color = MainText, fontWeight = FontWeight.SemiBold)
+                    Text("Генерация изображений", Modifier.clickable { showImageInfo = true; showMenu = false }.padding(vertical = 10.dp), color = MainText, fontWeight = FontWeight.SemiBold)
+                    Text("Импортировать GGUF-модель", Modifier.clickable { modelPicker.launch(arrayOf("application/octet-stream", "*/*")); showMenu = false }.padding(vertical = 12.dp), color = MainText)
+                    Text("BOTCORE+", Modifier.clickable { showSubscription = true; showMenu = false }.padding(vertical = 10.dp), color = Muted)
                 }
             }
             if (messages.isEmpty()) {
@@ -149,9 +149,9 @@ fun BotcoreApp() {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.size(58.dp).background(Panel2, CircleShape), contentAlignment = Alignment.Center) { Icon(Icons.Default.AutoAwesome, null, tint = Accent, modifier = Modifier.size(28.dp)) }
                     Spacer(Modifier.height(18.dp))
-                    Text("Чем займёмся?", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Чем могу помочь?", fontSize = 27.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(8.dp))
-                    Text("Собственный локальный ИИ. Без облачного API.", color = Muted, fontSize = 13.sp)
+                    Text("Локальный ИИ. Ваши модели остаются на устройстве.", color = Muted, fontSize = 12.sp)
                     Spacer(Modifier.height(18.dp))
                     Text(status, color = if (modelReady) Accent else Muted, fontSize = 12.sp)
                     Spacer(Modifier.height(12.dp))
@@ -162,8 +162,8 @@ fun BotcoreApp() {
                 LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp), contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(messages) { msg ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = if (msg.fromUser) Arrangement.End else Arrangement.Start) {
-                            Column(Modifier.widthIn(max = 310.dp).background(if (msg.fromUser) Panel2 else Panel, RoundedCornerShape(18.dp)).padding(14.dp)) {
-                                Text(if (msg.fromUser) "Вы" else "BOTCORE AI · LOCAL", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Column(Modifier.widthIn(max = 310.dp).background(if (msg.fromUser) Panel else Color.Transparent, RoundedCornerShape(18.dp)).padding(if (msg.fromUser) 14.dp else 2.dp)) {
+                                Text(if (msg.fromUser) "Вы" else "BOTCORE", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.height(6.dp))
                                 Text(msg.text, color = MainText, fontSize = 15.sp)
                             }
@@ -174,7 +174,7 @@ fun BotcoreApp() {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(24.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { showImageInfo = true }) { Icon(Icons.Default.Image, "Изображения", tint = Muted) }
-                    BasicTextField(value = prompt, onValueChange = { prompt = it }, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), textStyle = androidx.compose.ui.text.TextStyle(color = MainText, fontSize = 15.sp), decorationBox = { inner -> if (prompt.isEmpty()) Text("Спросите BOTCORE AI", color = Muted, fontSize = 14.sp); inner() })
+                    BasicTextField(value = prompt, onValueChange = { prompt = it }, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), textStyle = androidx.compose.ui.text.TextStyle(color = MainText, fontSize = 15.sp), decorationBox = { inner -> if (prompt.isEmpty()) Text("Спросите что угодно", color = Muted, fontSize = 14.sp); inner() })
                     IconButton(onClick = {
                         val q = prompt.trim()
                         if (q.isNotEmpty() && modelReady && !busy) {
@@ -216,7 +216,7 @@ fun BotcoreApp() {
             title = { Text("BOTCORE Image · локально") },
             text = {
                 Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
-                    Text("Stable Diffusion 1.5 · MNN · 512×512 · CPU. Без API, подписок и оплаты за генерации. После скачивания работает без интернета.", color = Muted, fontSize = 12.sp)
+                    Text("Установщик локальной модели Stable Diffusion 1.5. Скачай компоненты один раз, затем создавай изображения без API и интернета.", color = Muted, fontSize = 12.sp)
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
                         value = imagePrompt,
