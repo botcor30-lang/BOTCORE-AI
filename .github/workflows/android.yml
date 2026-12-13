@@ -1,5 +1,5 @@
 name: Android debug APK
-# Rebuild after integrating in-app GGUF downloads
+# Build local GGUF chat and MNN offline image diffusion
 on:
   workflow_dispatch:
   push:
