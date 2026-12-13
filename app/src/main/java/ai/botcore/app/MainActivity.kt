@@ -227,10 +227,7 @@ fun BotcoreApp() {
                         maxLines = 5
                     )
                     Spacer(Modifier.height(10.dp))
-                    val imageModelReady = File(imageModelDir, "tokenizer.mtok").exists() &&
-                        File(imageModelDir, "text_encoder.mnn.weight").exists() &&
-                        File(imageModelDir, "unet.mnn.weight").exists() &&
-                        File(imageModelDir, "vae_decoder.mnn.weight").exists()
+                    val imageModelReady = listOf("text_encoder.mnn", "tokenizer.mtok", "unet.mnn", "vae_decoder.mnn", "text_encoder.mnn.weight", "unet.mnn.weight", "vae_decoder.mnn.weight").all { File(imageModelDir, it).exists() && File(imageModelDir, it).length() > 0 }
                     if (!imageModelReady) {
                         Button(
                             enabled = !imageBusy,
@@ -280,6 +277,7 @@ fun BotcoreApp() {
                             colors = ButtonDefaults.buttonColors(containerColor = Accent),
                             modifier = Modifier.fillMaxWidth()
                         ) { Text(if (imageBusy) "Создаю…" else "Создать изображение", color = Bg) }
+                        TextButton(onClick = { imageModelDir.deleteRecursively(); imageStatus = "Модель удалена. Освобождено место на устройстве." }, enabled = !imageBusy, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.DeleteOutline, null); Spacer(Modifier.width(6.dp)); Text("Удалить модель", color = Muted) }
                     }
                     if (imageBusy && imageProgress > 0) {
                         Spacer(Modifier.height(8.dp))
