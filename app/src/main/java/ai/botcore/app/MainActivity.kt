@@ -62,7 +62,8 @@ fun BotcoreApp() {
     var showModels by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var showSubscription by remember { mutableStateOf(false) }
-    var showImageInfo by remember { mutableStateOf(false) }\n    var showCatalog by remember { mutableStateOf(false) }
+    var showImageInfo by remember { mutableStateOf(false) }
+    var showCatalog by remember { mutableStateOf(false) }
     var modelReady by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Выберите локальный файл модели .gguf") }
@@ -125,7 +126,8 @@ fun BotcoreApp() {
             }
             if (showMenu) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).background(Panel, RoundedCornerShape(16.dp)).padding(14.dp)) {
-                    Text("Библиотека локальных моделей", Modifier.clickable { showCatalog = true; showMenu = false }.padding(vertical = 10.dp), color = Accent, fontWeight = FontWeight.SemiBold)\n                    Text("История чатов", fontWeight = FontWeight.SemiBold)
+                    Text("Библиотека локальных моделей", Modifier.clickable { showCatalog = true; showMenu = false }.padding(vertical = 10.dp), color = Accent, fontWeight = FontWeight.SemiBold)
+                    Text("История чатов", fontWeight = FontWeight.SemiBold)
                     Text("Загрузить свою локальную модель (.gguf)", Modifier.clickable { modelPicker.launch(arrayOf("application/octet-stream", "*/*")); showMenu = false }.padding(vertical = 12.dp), color = Accent)
                     Text("Подписка BOTCORE+", Modifier.clickable { showSubscription = true; showMenu = false }.padding(vertical = 10.dp), color = Muted)
                 }
@@ -167,7 +169,8 @@ fun BotcoreApp() {
                             messages.add(ChatMessage(q, true)); prompt = ""; busy = true
                             scope.launch {
                                 val answer = withContext(Dispatchers.IO) {
-                                    runCatching { engine.generate("User: $q\nAssistant:", 256) }.getOrElse { "Ошибка локального запуска: ${it.message}" }
+                                    runCatching { engine.generate("User: $q
+Assistant:", 256) }.getOrElse { "Ошибка локального запуска: ${it.message}" }
                                 }
                                 messages.add(ChatMessage(answer, false)); busy = false
                             }
@@ -181,6 +184,7 @@ fun BotcoreApp() {
             }
         }
         if (showSubscription) AlertDialog(onDismissRequest = { showSubscription = false }, containerColor = Panel, title = { Text("BOTCORE+") }, text = { Text("Экран подписки подготовлен. Реальная оплата пока не подключена. Для неё нужны Google Play Billing и проверка покупок.") }, confirmButton = { TextButton(onClick = { showSubscription = false }) { Text("Понятно") } })
-        if (showCatalog) ModelCatalogDialog(onDismiss = { showCatalog = false }, onImport = { showCatalog = false; modelPicker.launch(arrayOf("application/octet-stream", "*/*")) })\n        if (showImageInfo) AlertDialog(onDismissRequest = { showImageInfo = false }, containerColor = Panel, title = { Text("BOTCORE Vision") }, text = { Text("Локальная генерация изображений будет отдельной моделью. Сейчас текстовый движок поддерживает только языковые GGUF-модели.") }, confirmButton = { TextButton(onClick = { showImageInfo = false }) { Text("Закрыть") } })
+        if (showCatalog) ModelCatalogDialog(onDismiss = { showCatalog = false }, onImport = { showCatalog = false; modelPicker.launch(arrayOf("application/octet-stream", "*/*")) })
+        if (showImageInfo) AlertDialog(onDismissRequest = { showImageInfo = false }, containerColor = Panel, title = { Text("BOTCORE Vision") }, text = { Text("Локальная генерация изображений будет отдельной моделью. Сейчас текстовый движок поддерживает только языковые GGUF-модели.") }, confirmButton = { TextButton(onClick = { showImageInfo = false }) { Text("Закрыть") } })
     }
 }
