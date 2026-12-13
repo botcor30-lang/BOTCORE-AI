@@ -18,7 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.ChevronDown
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.WorkspacePremium
@@ -110,7 +110,7 @@ fun BotcoreApp() {
                     Box {
                         Row(Modifier.clickable { showModels = true }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("BOTCORE AI", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                            Icon(Icons.Default.ChevronDown, null, tint = Muted)
+                            Icon(Icons.Default.KeyboardArrowDown, null, tint = Muted)
                         }
                         DropdownMenu(expanded = showModels, onDismissRequest = { showModels = false }) {
                             listOf("BOTCORE Local · GGUF", "BOTCORE 1B · In training", "BOTCORE Vision · Planned").forEach {
@@ -169,8 +169,7 @@ fun BotcoreApp() {
                             messages.add(ChatMessage(q, true)); prompt = ""; busy = true
                             scope.launch {
                                 val answer = withContext(Dispatchers.IO) {
-                                    runCatching { engine.generate("User: $q
-Assistant:", 256) }.getOrElse { "Ошибка локального запуска: ${it.message}" }
+                                    runCatching { engine.generate("User: $q\nAssistant:", 256) }.getOrElse { "Ошибка локального запуска: ${it.message}" }
                                 }
                                 messages.add(ChatMessage(answer, false)); busy = false
                             }
