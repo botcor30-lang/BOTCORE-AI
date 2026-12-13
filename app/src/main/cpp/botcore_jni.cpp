@@ -57,7 +57,8 @@ Java_ai_botcore_app_LocalModelEngine_nativeGenerate(JNIEnv * env, jobject, jstri
     env->ReleaseStringUTFChars(jprompt, prompt);
     if (count <= 0) return env->NewStringUTF("Ошибка токенизации запроса.");
     llama_memory_clear(llama_get_memory(g_ctx), true);
-    llama_sampler_reset(g_sampler);\n    if (llama_decode(g_ctx, llama_batch_get_one(tokens.data(), count)) != 0)
+    llama_sampler_reset(g_sampler);
+    if (llama_decode(g_ctx, llama_batch_get_one(tokens.data(), count)) != 0)
         return env->NewStringUTF("Ошибка обработки запроса. Попробуйте новый чат или короткий запрос.");
     std::string output;
     const int limit = std::clamp((int)max_tokens, 1, 512);
